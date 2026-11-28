@@ -8,15 +8,18 @@
 
 ## 28 November 2026 — First shadow run
 
-- Authenticated production stock refresh started at 16:40 UTC after PRs #89
-  and #90 were deployed. Listings completed with 622 updates; FBA inventory
-  completed with 1,464 updates, versus the previous 50-row cap. The dashboard
+- Authenticated production stock refresh ran from 16:40 to 18:01 UTC after
+  PRs #89 and #90 were deployed. It completed without errors or warnings:
+  622 listing updates, 1,464 FBA inventory updates (versus the previous
+  50-row cap), and 133,224 daily-sales row updates over the 90-day lookback.
+  The dashboard
   now shows FBA stock context for 473 of 696 products (previously 53) and
-  204 with no stock context (previously 610). The 90-day daily-sales phase is
-  still running; do not call the whole job successful until its final status
-  is verified. A read-only ASIN/SKU join across the recent Ads window finds
+  204 with no stock context (previously 610). A read-only ASIN/SKU join across
+  the recent Ads window finds
   fresh FBA observations for 144 of 145 advertised pairs: 136 with positive
-  stock, eight with zero, one unmatched. This is observation coverage, not
+  stock, eight with zero, one unmatched. All 145 advertised pairs have a
+  matching daily-sales record; 144 have a record dated within two days.
+  This is observation coverage, not
   proof of warehouse-level inventory or a safe bid-increase signal. Only one
   advertised ASIN has a fresh single-channel MFN quantity from the Listings
   response. Cost is still missing for 45 advertised pairs, Buy Box evidence
@@ -50,8 +53,7 @@
   dataset and stores only one confirmed `DEFAULT` (seller-fulfilled) quantity
   per SKU. Missing, FBA-only, negative, or ambiguous quantities remain null.
   Migration 073 adds nullable observation columns. No stock quantity is used
-  for Ads decisions until the complete run and broader decision gates are
-  verified.
+  for Ads decisions until the broader decision gates are verified.
 - PR #87 (`6080aa7`) was merged and deployed to production as
   `dpl_2hcbjmwo62qYv38x7UF3RA69qwqj`; `/api/health` returned 200.
   Migration 072 is live. The production query plan now uses the new
