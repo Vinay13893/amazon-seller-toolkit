@@ -6,6 +6,29 @@
 
 ---
 
+## 1 December 2026 — Low-volume checker-worker redesign
+
+- PR #93 replaces the requirement for continuously paid browser-check compute
+  with a bounded CLI runner that can execute as a short-lived Render Cron Job.
+  Each invocation processes at most two due keyword checks, two due pincode
+  targets, and one queued manual scraping job capped at ten checks, then exits.
+  Checker failures remain unknown and can never become false rank or
+  availability evidence. The worker test suite passes (7/7) and its TypeScript
+  production build passes.
+- Production volume supports scheduled execution: 18 tracked keywords, two
+  active/due pincode targets, and two small queued manual pincode jobs at the
+  audit point. The separate product-snapshot queue had 1,289 open jobs, so the
+  existing Render ASIN cron is deliberately not being repurposed or removed in
+  this change; Vercel and Render capacity for that queue remains a separate
+  consolidation decision.
+- Safe rollout order: deploy PR #93; create a `checker-worker` Render cron on
+  `45 */2 * * *` UTC using 1 CPU / 2 GB; verify a natural run and saved database
+  results; remove the overlapping Vercel keyword/pincode schedule entries; then
+  move the HTTP checker service from paid always-on compute to free/on-demand
+  compute for rare manual calls. Until those dashboard steps are verified, the
+  existing paid service remains active. No Ads writes or Brand Analytics sync
+  are enabled by this redesign.
+
 ## 28 November 2026 — First shadow run
 
 - Authenticated production stock refresh ran from 16:40 to 18:01 UTC after
