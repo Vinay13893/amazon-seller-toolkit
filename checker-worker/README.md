@@ -4,6 +4,9 @@ Standalone external worker service for:
 - Keyword Rank checks (`/keyword-rank`)
 - Pincode Availability checks (`/pincode-availability`)
 
+For low-volume production use, scheduled checks can run as a short-lived Render
+Cron Job instead of keeping this HTTP service on paid compute continuously.
+
 This service is designed to run outside Vercel and integrate with `esolz-app` through `CHECKER_WORKER_URL` and `CHECKER_WORKER_SECRET`.
 
 ## Tech Stack
@@ -165,6 +168,8 @@ npm start
 - `CHECKER_WORKER_SECRET`
 - `PORT` (platform usually sets this automatically)
 - `NODE_ENV=production`
+- `SUPABASE_URL` (required by the scheduled runner)
+- `SUPABASE_SERVICE_ROLE_KEY` (required by the scheduled runner)
 
 5. Confirm the service exposes:
 - `GET /health`
@@ -174,3 +179,27 @@ npm start
 6. Set in SaaS environment (separately):
 - `CHECKER_WORKER_URL=https://<worker-host>`
 - `CHECKER_WORKER_SECRET=<same-secret>`
+
+## Low-volume scheduled runner
+
+The combined runner processes a bounded amount of work and exits:
+
+- up to 2 due keyword-rank checks;
+- up to 2 due pincode targets; and
+- up to 1 queued manual scraping job when it contains no more than 10 checks.
+
+It preserves the same conservative rules as the HTTP routes: checker failures
+remain unknown and never become a false rank, stock, or availability signal.
+
+Recommended Render Cron configuration:
+
+- Root directory: `checker-worker`
+- Build command: `npm install && npx playwright install chromium && npm run build`
+- Command: `npm run checks:scheduled`
+- Schedule: `45 */2 * * *` (UTC)
+- Compute: `1 CPU / 2 GB` (the browser needs more than the smallest plan)
+
+The `:45` offset lets the existing Vercel checks run first during a staged
+migration. Once this cron is verified, remove the Vercel keyword and pincode
+schedule entries so the paid always-on service can be moved to free/on-demand
+compute without being woken every two hours.
