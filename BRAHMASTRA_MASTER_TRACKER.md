@@ -8,37 +8,52 @@
 
 ## 28 November 2026 — First shadow run
 
+- Authenticated production stock refresh ran from 16:40 to 18:01 UTC after
+  PRs #89 and #90 were deployed. It completed without errors or warnings:
+  622 listing updates, 1,464 FBA inventory updates (versus the previous
+  50-row cap), and 133,224 daily-sales row updates over the 90-day lookback.
+  The dashboard
+  now shows FBA stock context for 473 of 696 products (previously 53) and
+  204 with no stock context (previously 610). A read-only ASIN/SKU join across
+  the recent Ads window finds
+  fresh FBA observations for 144 of 145 advertised pairs: 136 with positive
+  stock, eight with zero, one unmatched. All 145 advertised pairs have a
+  matching daily-sales record; 144 have a record dated within two days.
+  This is observation coverage, not
+  proof of warehouse-level inventory or a safe bid-increase signal. Only one
+  advertised ASIN has a fresh single-channel MFN quantity from the Listings
+  response. Cost is still missing for 45 advertised pairs, Buy Box evidence
+  is partial, and Ads writes remain disabled.
 - PR #89 (`28e80e8`) repaired top-level FBA pagination and was deployed as
   `dpl_A7YfTmkKamnkfcjuP8drPMuZC6GY`. PR #90 (`04c8dfe`) added the
   seller-fulfilled availability read and migration 073; it was deployed as
   `dpl_96JKshHZk9xDU6cR5qZvZ7c3GnPd`. Production health returned 200.
-  The authenticated stock refresh has not yet been run after these releases,
-  so neither full FBA pagination nor MFN coverage is claimed live. The founder
-  is signing into the production app for this validation and supplying the
-  latest cost sheet. No guessed prices, stock quantities, or Ads writes were
-  introduced.
+  The founder is supplying the latest cost sheet. No guessed prices, stock
+  quantities, or Ads writes were introduced.
 - Decision-input gap audit for the selected Ads profile: 145 recent advertised
   ASIN/SKU pairs, 100 with a positive current cost and 45 without. An older
   September stock sheet offers costs for 18 missing pairs but disagrees by
   over 10% on 21 of 140 overlapping existing prices, so it was not imported.
   The founder is supplying the latest cost sheet. Of 129 advertised ASINs,
-  116 have a recent SKU-level Business Report row, 16 map to FBA inventory,
-  zero have inventory refreshed within 48 hours, and 23 have a confirmed
+  116 have a recent SKU-level Business Report row; before the refresh only
+  16 mapped to FBA inventory and none were fresh within 48 hours. The live
+  refresh result is recorded above. Only 23 have a confirmed
   Buy Box observation within 48 hours. Missing coverage stays unknown.
   Brand Analytics has zero rows but is not used by the current shadow runner;
   per the founder's conditional decision, no Brand Analytics sync was run.
 - Inventory refresh root cause: the Amazon FBA inventory response exposes
   `pagination` beside `payload`, while `getFbaInventoryPage` looked inside
   `payload`. Recent syncs consequently refreshed exactly 50 inventory rows.
-  The parser now reads the documented top-level token; verify the next full
-  refresh before claiming inventory freshness or coverage.
-- The FBA feed only mapped 16 of 129 advertised ASINs (about 7% of recent ad
-  spend), so FBA alone cannot provide a universal stock signal. The existing
+  The parser now reads the documented top-level token. The live inventory
+  phase completed at 1,464 updates, and the per-product freshness join above
+  confirms the resulting coverage.
+- Before pagination repair, the FBA feed mapped only 16 of 129 advertised
+  ASINs (about 7% of recent ad spend). The existing
   Listings Items refresh now requests the read-only fulfillment-availability
   dataset and stores only one confirmed `DEFAULT` (seller-fulfilled) quantity
   per SKU. Missing, FBA-only, negative, or ambiguous quantities remain null.
   Migration 073 adds nullable observation columns. No stock quantity is used
-  for Ads decisions until the refresh and per-product joins are verified.
+  for Ads decisions until the broader decision gates are verified.
 - PR #87 (`6080aa7`) was merged and deployed to production as
   `dpl_2hcbjmwo62qYv38x7UF3RA69qwqj`; `/api/health` returned 200.
   Migration 072 is live. The production query plan now uses the new
